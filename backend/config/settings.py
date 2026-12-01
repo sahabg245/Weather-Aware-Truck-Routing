@@ -27,17 +27,17 @@ load_dotenv(BASE_DIR / '.env')
 # --- ADDED (2): Read secret key, debug, and hosts safely from .env ---
 SECRET_KEY = os.getenv(
     'SECRET_KEY',
-    # 'django-insecure-4z1ovt=s)z+_*dj1&6xb6w6yhp8b)#+)t&z7gi+-o16+)+mghl',
+    'django-insecure-4z1ovt=s)z+_*dj1&6xb6w6yhp8b)#+)t&z7gi+-o16+)+mghl',
 )
 
 DEBUG = os.getenv('DEBUG', 'False' if os.getenv('VERCEL') else 'True').lower() == 'true'
 
 ALLOWED_HOSTS = [
     h.strip()
-    for h in os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
+    for h in os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1,.vercel.app').split(',')
     if h.strip()
 ]
-if os.getenv('VERCEL') and '.vercel.app' not in ALLOWED_HOSTS:
+if '.vercel.app' not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append('.vercel.app')
 
 
