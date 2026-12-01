@@ -39,6 +39,17 @@ def _raise_clean_http_error(resp: requests.Response, provider: str) -> None:
         )
     except ValueError:
         pass
+
+    if "NO_ROUTE_FOUND" in detail or "no route" in detail.lower():
+        raise ValueError(
+            "No drivable truck route was found between these two locations. "
+            "Please check both cities and ensure they are connected by road."
+        )
+    if resp.status_code in (401, 403):
+        raise ValueError(f"{provider} authentication failed. Please check your API key.")
+    if resp.status_code == 429:
+        raise ValueError(f"{provider} rate limit reached. Please wait a moment and try again.")
+
     raise requests.HTTPError(f"{provider} HTTP {resp.status_code}: {detail}", response=resp)
 
 

@@ -21,7 +21,6 @@ import type { AnalyzeRoutesRequest, AnalyzeRoutesResponse, RouteOption } from '.
 
 interface SidebarProps {
   loading: boolean;
-  error: string | null;
   data: AnalyzeRoutesResponse | null;
   selectedRouteId: string | null;
   onSelectRoute: (routeId: string) => void;
@@ -128,7 +127,6 @@ function formatDuration(minutes: number): string {
 
 export const Sidebar: React.FC<SidebarProps> = ({
   loading,
-  error,
   data,
   selectedRouteId,
   onSelectRoute,
@@ -170,13 +168,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <Stack spacing={1.5}>
           <LocationAutocomplete
             label="Origin"
-            placeholder="Type 3+ characters (e.g. Chicago)"
+            placeholder="Type city name (e.g. Chicago)"
             value={origin}
             onChange={setOrigin}
           />
           <LocationAutocomplete
             label="Destination"
-            placeholder="Type 3+ characters (e.g. Dallas)"
+            placeholder="Type city name (e.g. Dallas)"
             value={destination}
             onChange={setDestination}
           />
@@ -231,12 +229,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </Button>
         </Stack>
       </Box>
-
-      {error && (
-        <Alert severity="error" sx={{ mt: 2 }}>
-          {error}
-        </Alert>
-      )}
 
       {recommendedRoute?.summary.has_no_travel && (
         <Alert severity="warning" icon={<AlertTriangle size={18} />} sx={{ mt: 2 }}>

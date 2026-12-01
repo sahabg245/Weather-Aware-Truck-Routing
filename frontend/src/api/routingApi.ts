@@ -1,6 +1,6 @@
 import type { AnalyzeRoutesRequest, AnalyzeRoutesResponse } from '../types/routing';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL;
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
 export interface PlaceSuggestion {
   label: string;
@@ -17,11 +17,17 @@ export async function analyzeRoutes(
     body: JSON.stringify(payload),
   });
 
-  const data = await response.json();
+  let data: AnalyzeRoutesResponse & { error?: string };
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error(`Server error (${response.status}). Please try again.`);
+  }
+
   if (!response.ok) {
     throw new Error(data.error || 'Failed to analyze truck routes.');
   }
-  return data as AnalyzeRoutesResponse;
+  return data;
 }
 
 export async function suggestPlaces(
@@ -33,7 +39,9 @@ export async function suggestPlaces(
     `${API_BASE}/api/suggest-places/?q=${encodeURIComponent(query.trim())}`,
     { signal }
   );
-  if (!response.ok) return [];
+  if (!response.ok) {
+    throw new Error('Failed to fetch place suggestions.');
+  }
   const data = await response.json();
   return (data.suggestions || []) as PlaceSuggestion[];
 }

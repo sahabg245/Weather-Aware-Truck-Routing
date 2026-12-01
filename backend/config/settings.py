@@ -27,7 +27,7 @@ load_dotenv(BASE_DIR / '.env')
 # --- ADDED (2): Read secret key, debug, and hosts safely from .env ---
 SECRET_KEY = os.getenv(
     'SECRET_KEY',
-    'django-insecure-4z1ovt=s)z+_*dj1&6xb6w6yhp8b)#+)t&z7gi+-o16+)+mghl',
+    # 'django-insecure-4z1ovt=s)z+_*dj1&6xb6w6yhp8b)#+)t&z7gi+-o16+)+mghl',
 )
 
 DEBUG = os.getenv('DEBUG', 'True').lower() == 'true'
