@@ -18,6 +18,13 @@ from .services.weather_service import (
 )
 
 
+class HealthCheckView(APIView):
+    """GET / -> readiness probe for container hosts (e.g. Hugging Face Spaces)."""
+
+    def get(self, _request):
+        return Response({"status": "ok", "service": "Weather-Aware Truck Routing API"})
+
+
 class SuggestPlacesView(APIView):
     """GET /api/suggest-places/?q=Chic -> returns city/region autocomplete suggestions."""
 
