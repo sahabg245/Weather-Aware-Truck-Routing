@@ -12,14 +12,14 @@ body,
 
 .app-shell {
   display: flex;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100dvh;
 }
 
 .sidebar-panel {
-  width: 390px;
-  min-width: 340px;
-  height: 100vh;
+  width: clamp(330px, 28vw, 410px);
+  flex-shrink: 0;
+  height: 100dvh;
   overflow-y: auto;
   background: #ffffff;
   border-right: 1px solid #e2e8f0;
@@ -31,7 +31,7 @@ body,
 .map-stage {
   position: relative;
   flex: 1;
-  height: 100vh;
+  height: 100dvh;
   min-width: 0;
 }
 
@@ -42,16 +42,17 @@ body,
 
 .slider-overlay {
   position: absolute;
-  left: 20px;
-  right: 20px;
-  bottom: 20px;
+  left: 18px;
+  right: 18px;
+  bottom: 18px;
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(10px);
   border: 1px solid #dbe4ea;
   border-radius: 14px;
-  padding: 12px 18px;
+  padding: 12px 16px;
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
   z-index: 5;
+  box-sizing: border-box;
 }
 
 .legend-overlay {
@@ -80,6 +81,7 @@ body,
   height: 10px;
   border-radius: 50%;
   display: inline-block;
+  flex-shrink: 0;
 }
 
 .route-card {
@@ -107,20 +109,68 @@ body,
   padding: 12px 14px !important;
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18) !important;
   font-size: 13px;
-  min-width: 220px;
+  min-width: 185px;
+  max-width: calc(100vw - 48px);
 }
 
+/* Tablet & Mobile (< 900px): stack vertically with natural page scroll */
 @media (max-width: 900px) {
+  html,
+  body,
+  #root {
+    height: auto;
+    min-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
   .app-shell {
     flex-direction: column;
-    overflow: auto;
+    height: auto;
+    min-height: 100dvh;
   }
+
   .sidebar-panel {
     width: 100%;
+    min-width: 0;
     height: auto;
-    max-height: 48vh;
+    overflow-y: visible;
+    border-right: none;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 14px 16px;
   }
+
   .map-stage {
-    height: 52vh;
+    width: 100%;
+    flex: none;
+    height: 70dvh;
+    min-height: 460px;
+  }
+}
+
+/* Small Phones (< 600px) */
+@media (max-width: 600px) {
+  .sidebar-panel {
+    padding: 12px;
+  }
+
+  .map-stage {
+    height: 75dvh;
+    min-height: 480px;
+  }
+
+  .legend-overlay {
+    top: 10px;
+    right: 10px;
+    padding: 7px 10px;
+    font-size: 11px;
+  }
+
+  .slider-overlay {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
   }
 }

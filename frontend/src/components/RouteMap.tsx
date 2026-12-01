@@ -194,7 +194,14 @@ export const RouteMap: React.FC<RouteMapProps> = ({
     });
 
     mapRef.current = map;
+
+    const resizeObserver = new ResizeObserver(() => {
+      map.resize();
+    });
+    resizeObserver.observe(containerRef.current);
+
     return () => {
+      resizeObserver.disconnect();
       popupRef.current?.remove();
       map.remove();
       mapRef.current = null;
@@ -210,8 +217,11 @@ export const RouteMap: React.FC<RouteMapProps> = ({
     const bounds = new maplibregl.LngLatBounds();
     data.routes.forEach((r) => r.geometry.forEach((pt) => bounds.extend(pt)));
     if (!bounds.isEmpty()) {
+      const isCompact = window.innerWidth < 600;
       mapRef.current.fitBounds(bounds, {
-        padding: { top: 60, bottom: 130, left: 60, right: 60 },
+        padding: isCompact
+          ? { top: 45, bottom: 175, left: 24, right: 24 }
+          : { top: 60, bottom: 135, left: 60, right: 60 },
       });
     }
   }, [data, mapReady]);
@@ -340,30 +350,30 @@ export const RouteMap: React.FC<RouteMapProps> = ({
       {data && (
         <div className="slider-overlay">
           <Stack
-            direction={{ xs: 'column', md: 'row' }}
-            spacing={2}
-            sx={{ alignItems: 'center', justifyContent: 'space-between' }}
+            direction={{ xs: 'column', lg: 'row' }}
+            spacing={{ xs: 1, lg: 2 }}
+            sx={{ alignItems: { xs: 'stretch', lg: 'center' }, justifyContent: 'space-between' }}
           >
-            <Box sx={{ minWidth: 215 }}>
+            <Box sx={{ minWidth: { xs: 0, lg: 210 } }}>
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
                 Corridor Forecast (0–48h)
               </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700 }}>
+              <Typography variant="body2" sx={{ fontWeight: 700, fontSize: { xs: 12.5, sm: 14 } }}>
                 {activeTimestampLabel}
               </Typography>
             </Box>
 
             <Stack
               direction="row"
-              spacing={2}
-              sx={{ alignItems: 'center', flex: 1, width: '100%' }}
+              spacing={1.5}
+              sx={{ alignItems: 'center', flex: 1, width: '100%', minWidth: 0 }}
             >
               <Button
                 size="small"
                 variant="outlined"
                 onClick={() => setPlaying((p) => !p)}
                 startIcon={playing ? <Pause size={14} /> : <Play size={14} />}
-                sx={{ minWidth: 86 }}
+                sx={{ minWidth: { xs: 76, sm: 86 }, flexShrink: 0 }}
               >
                 {playing ? 'Pause' : 'Play'}
               </Button>
@@ -379,19 +389,29 @@ export const RouteMap: React.FC<RouteMapProps> = ({
               />
             </Stack>
 
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 0.75,
+              }}
+            >
               <ToggleButtonGroup
                 exclusive
                 size="small"
                 value={metric}
                 onChange={(_, val) => val && setMetric(val)}
               >
-                <ToggleButton value="risk">Risk</ToggleButton>
-                <ToggleButton value="wind">Wind</ToggleButton>
-                <ToggleButton value="rain">Rain</ToggleButton>
-                <ToggleButton value="snow">Snow</ToggleButton>
+                <ToggleButton value="risk" sx={{ px: { xs: 1, sm: 1.5 } }}>Risk</ToggleButton>
+                <ToggleButton value="wind" sx={{ px: { xs: 1, sm: 1.5 } }}>Wind</ToggleButton>
+                <ToggleButton value="rain" sx={{ px: { xs: 1, sm: 1.5 } }}>Rain</ToggleButton>
+                <ToggleButton value="snow" sx={{ px: { xs: 1, sm: 1.5 } }}>Snow</ToggleButton>
               </ToggleButtonGroup>
               <FormControlLabel
+                sx={{ mr: 0 }}
                 control={
                   <Switch
                     size="small"

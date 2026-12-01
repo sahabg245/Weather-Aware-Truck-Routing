@@ -316,7 +316,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       )}
                     </Stack>
 
-                    <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 0.5 }}>
+                    <Stack
+                      direction="row"
+                      spacing={1.5}
+                      sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 0.5, mb: 0.5 }}
+                    >
                       <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
                         <Clock size={14} color="#334155" />
                         <Typography variant="body2" sx={{ fontWeight: 600 }}>
