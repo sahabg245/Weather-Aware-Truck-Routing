@@ -224,6 +224,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({
     if (!routesSrc || !cpSrc) return;
 
     if (!data) {
+      popupRef.current?.remove();
       routesSrc.setData(EMPTY_FC);
       cpSrc.setData(EMPTY_FC);
       return;
@@ -297,12 +298,12 @@ export const RouteMap: React.FC<RouteMapProps> = ({
   }, [data, forecastHour, metric, showHeatmap, mapReady]);
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !data) return;
     const timer = window.setInterval(() => {
       setForecastHour((prev) => (prev >= 48 ? 0 : prev + 1));
     }, 350);
     return () => window.clearInterval(timer);
-  }, [playing]);
+  }, [playing, data]);
 
   const activeTimestampLabel = useMemo(() => {
     const iso = data?.heatmap?.hour_timestamps?.[forecastHour];

@@ -21,9 +21,11 @@ import type { AnalyzeRoutesRequest, AnalyzeRoutesResponse, RouteOption } from '.
 
 interface SidebarProps {
   loading: boolean;
+  error: string | null;
   data: AnalyzeRoutesResponse | null;
   selectedRouteId: string | null;
   onSelectRoute: (routeId: string) => void;
+  onInputsChanged: () => void;
   onSubmit: (payload: AnalyzeRoutesRequest) => void;
 }
 
@@ -127,9 +129,11 @@ function formatDuration(minutes: number): string {
 
 export const Sidebar: React.FC<SidebarProps> = ({
   loading,
+  error,
   data,
   selectedRouteId,
   onSelectRoute,
+  onInputsChanged,
   onSubmit,
 }) => {
   const [origin, setOrigin] = useState('Chicago, IL, United States');
@@ -170,13 +174,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
             label="Origin"
             placeholder="Type city name (e.g. Chicago)"
             value={origin}
-            onChange={setOrigin}
+            onChange={(val) => {
+              setOrigin(val);
+              onInputsChanged();
+            }}
           />
           <LocationAutocomplete
             label="Destination"
             placeholder="Type city name (e.g. Dallas)"
             value={destination}
-            onChange={setDestination}
+            onChange={(val) => {
+              setDestination(val);
+              onInputsChanged();
+            }}
           />
           <TextField
             label="Departure Date & Time"
@@ -185,7 +195,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             fullWidth
             required
             value={departureLocal}
-            onChange={(e) => setDepartureLocal(e.target.value)}
+            onChange={(e) => {
+              setDepartureLocal(e.target.value);
+              onInputsChanged();
+            }}
             slotProps={{ inputLabel: { shrink: true } }}
           />
           <TextField
@@ -196,7 +209,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             required
             slotProps={{ htmlInput: { min: 0, max: 120000, step: 500 } }}
             value={loadWeight}
-            onChange={(e) => setLoadWeight(e.target.value)}
+            onChange={(e) => {
+              setLoadWeight(e.target.value);
+              onInputsChanged();
+            }}
             helperText=">30,000 lb escalates 45–54 mph wind; >40,000 lb escalates 35–44 mph"
           />
 
@@ -209,7 +225,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
               fullWidth
               size="small"
               value={intervalMiles}
-              onChange={(_, val) => val && setIntervalMiles(val)}
+              onChange={(_, val) => {
+                if (val) {
+                  setIntervalMiles(val);
+                  onInputsChanged();
+                }
+              }}
             >
               <ToggleButton value={10}>10 mi</ToggleButton>
               <ToggleButton value={25}>25 mi</ToggleButton>
@@ -229,6 +250,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </Button>
         </Stack>
       </Box>
+
+      {!loading && error && (
+        <Alert severity="error" sx={{ mt: 2 }}>
+          {error}
+        </Alert>
+      )}
 
       {recommendedRoute?.summary.has_no_travel && (
         <Alert severity="warning" icon={<AlertTriangle size={18} />} sx={{ mt: 2 }}>

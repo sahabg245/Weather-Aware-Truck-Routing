@@ -7,6 +7,7 @@ import type { AnalyzeRoutesRequest, AnalyzeRoutesResponse } from './types/routin
 
 export default function App() {
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<AnalyzeRoutesResponse | null>(null);
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
   const [toastOpen, setToastOpen] = useState(false);
@@ -20,8 +21,18 @@ export default function App() {
     setToastOpen(false);
   };
 
+  const handleResetResults = useCallback(() => {
+    setData(null);
+    setSelectedRouteId(null);
+    setError(null);
+    setToastOpen(false);
+  }, []);
+
   const handleAnalyze = useCallback(async (payload: AnalyzeRoutesRequest) => {
     setLoading(true);
+    setData(null);
+    setSelectedRouteId(null);
+    setError(null);
     setToastOpen(false);
     try {
       const result = await analyzeRoutes(payload);
@@ -30,6 +41,7 @@ export default function App() {
       setSelectedRouteId(recommended?.id || null);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unexpected error occurred.';
+      setError(message);
       setToastMessage(message);
       setToastOpen(true);
     } finally {
@@ -41,9 +53,11 @@ export default function App() {
     <div className="app-shell">
       <Sidebar
         loading={loading}
+        error={error}
         data={data}
         selectedRouteId={selectedRouteId}
         onSelectRoute={setSelectedRouteId}
+        onInputsChanged={handleResetResults}
         onSubmit={handleAnalyze}
       />
       <RouteMap
@@ -56,13 +70,13 @@ export default function App() {
         open={toastOpen}
         autoHideDuration={6000}
         onClose={handleCloseToast}
-        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
       >
         <Alert
           onClose={handleCloseToast}
           severity="error"
           variant="filled"
-          sx={{ width: '100%', maxWidth: 420 }}
+          sx={{ width: '100%', maxWidth: 460 }}
         >
           {toastMessage}
         </Alert>
