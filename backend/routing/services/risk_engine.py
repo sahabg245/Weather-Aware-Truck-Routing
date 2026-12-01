@@ -105,7 +105,7 @@ def classify_snow(snow_in_hr: float) -> tuple[RiskLevel, str | None]:
     return RiskLevel.LOW, None
 
 
-def evaluate_checkpoint(
+def evaluate_checkpoint( 
     wind_mph: float,
     rain_in_hr: float,
     snow_in_hr: float,

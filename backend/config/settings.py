@@ -174,3 +174,4 @@ CACHES = {
 
 # --- ADDED (8): Third-party API keys (loaded from .env, never hardcoded) ---
 ROUTING_API_KEY = os.getenv('ROUTING_API_KEY', '')
+GEOAPIFY_API_KEY = os.getenv('GEOAPIFY_API_KEY', '')
