@@ -4,6 +4,7 @@ import maplibreglWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import {
   Box,
   Button,
+  Chip,
   FormControlLabel,
   Slider,
   Stack,
@@ -12,14 +13,19 @@ import {
   ToggleButtonGroup,
   Typography,
 } from '@mui/material';
-import { Pause, Play } from 'lucide-react';
-import type { AnalyzeRoutesResponse, Checkpoint } from '../types/routing';
+import { Calendar, Clock, Pause, Play } from 'lucide-react';
+import type { AnalyzeRoutesResponse, Checkpoint, RouteOption } from '../types/routing';
 
 maplibregl.setWorkerUrl(maplibreglWorkerUrl);
 
 interface RouteMapProps {
+  sectionRef?: React.RefObject<HTMLElement | null>;
   data: AnalyzeRoutesResponse | null;
   selectedRouteId: string | null;
+  focusedCheckpoint: Checkpoint | null;
+  originInput: string;
+  destinationInput: string;
+  departureLocal: string;
   onSelectRoute: (routeId: string) => void;
 }
 
@@ -41,9 +47,57 @@ const RISK_COLORS: Record<number, string> = {
 
 const EMPTY_FC = { type: 'FeatureCollection', features: [] } as unknown as GeoJsonDataArg;
 
+function getRouteStrokeColor(route: RouteOption, isSelected: boolean): string {
+  const s = route.summary;
+  if (isSelected) {
+    if (s.no_travel_miles > 0) return '#7f1d1d';
+    if (s.severe_miles > 0) return '#dc2626';
+    return '#0d7a53';
+  }
+  if (s.no_travel_miles > 0 || s.severe_miles > 0) return '#dc2626';
+  if (s.high_miles > 0) return '#f97316';
+  if (s.moderate_miles > 0) return '#eab308';
+  return '#64748b';
+}
+
+function buildCheckpointPopupHtml(cp: {
+  mile_marker: string | number;
+  eta_iso: string;
+  risk_label: string;
+  color: string;
+  wind_mph: string | number;
+  rain_in_hr: string | number;
+  snow_in_hr: string | number;
+  reasons: string;
+}): string {
+  const etaStr = new Date(String(cp.eta_iso)).toLocaleString([], {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  return `
+    <div>
+      <strong>Mile ${cp.mile_marker}</strong> &bull;
+      <span style="color:${cp.color};font-weight:700">${cp.risk_label}</span>
+      <div style="margin-top:4px;color:#475569">ETA: ${etaStr}</div>
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:6px 0" />
+      <div>Wind: <strong>${cp.wind_mph} mph</strong></div>
+      <div>Rain: <strong>${cp.rain_in_hr} in/hr</strong></div>
+      <div>Snow: <strong>${cp.snow_in_hr} in/hr</strong></div>
+      <div style="margin-top:6px;font-size:11px;color:#334155">${cp.reasons}</div>
+    </div>
+  `;
+}
+
 export const RouteMap: React.FC<RouteMapProps> = ({
+  sectionRef,
   data,
   selectedRouteId,
+  focusedCheckpoint,
+  originInput,
+  destinationInput,
+  departureLocal,
   onSelectRoute,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -69,9 +123,10 @@ export const RouteMap: React.FC<RouteMapProps> = ({
       style: 'https://tiles.openfreemap.org/styles/liberty',
       center: [-95.7, 39.5],
       zoom: 4,
+      attributionControl: false,
     });
 
-    map.addControl(new maplibregl.NavigationControl(), 'top-left');
+    map.addControl(new maplibregl.NavigationControl(), 'top-right');
 
     map.on('load', () => {
       map.addSource('corridor-heatmap', { type: 'geojson', data: EMPTY_FC });
@@ -106,9 +161,9 @@ export const RouteMap: React.FC<RouteMapProps> = ({
         filter: ['==', ['get', 'selected'], false],
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: {
-          'line-color': '#64748b',
+          'line-color': ['get', 'stroke'],
           'line-width': 4,
-          'line-opacity': 0.55,
+          'line-opacity': 0.65,
           'line-dasharray': [2, 1.5],
         },
       });
@@ -120,7 +175,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({
         filter: ['==', ['get', 'selected'], true],
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: {
-          'line-color': '#0c3b46',
+          'line-color': ['get', 'stroke'],
           'line-width': 6,
           'line-opacity': 0.95,
         },
@@ -163,25 +218,17 @@ export const RouteMap: React.FC<RouteMapProps> = ({
         if (!feat || feat.geometry.type !== 'Point') return;
         const props = feat.properties as Record<string, string | number>;
         const coords = feat.geometry.coordinates as [number, number];
-        const etaStr = new Date(String(props.eta_iso)).toLocaleString([], {
-          month: 'short',
-          day: 'numeric',
-          hour: 'numeric',
-          minute: '2-digit',
-        });
 
-        const html = `
-          <div>
-            <strong>Mile ${props.mile_marker}</strong> &bull;
-            <span style="color:${props.color};font-weight:700">${props.risk_label}</span>
-            <div style="margin-top:4px;color:#475569">ETA: ${etaStr}</div>
-            <hr style="border:none;border-top:1px solid #e2e8f0;margin:6px 0" />
-            <div>Wind: <strong>${props.wind_mph} mph</strong></div>
-            <div>Rain: <strong>${props.rain_in_hr} in/hr</strong></div>
-            <div>Snow: <strong>${props.snow_in_hr} in/hr</strong></div>
-            <div style="margin-top:6px;font-size:11px;color:#334155">${props.reasons}</div>
-          </div>
-        `;
+        const html = buildCheckpointPopupHtml({
+          mile_marker: props.mile_marker,
+          eta_iso: String(props.eta_iso),
+          risk_label: String(props.risk_label),
+          color: String(props.color),
+          wind_mph: props.wind_mph,
+          rain_in_hr: props.rain_in_hr,
+          snow_in_hr: props.snow_in_hr,
+          reasons: String(props.reasons),
+        });
 
         popupRef.current?.remove();
         popupRef.current = new maplibregl.Popup({ offset: 12 })
@@ -220,8 +267,8 @@ export const RouteMap: React.FC<RouteMapProps> = ({
       const isCompact = window.innerWidth < 600;
       mapRef.current.fitBounds(bounds, {
         padding: isCompact
-          ? { top: 45, bottom: 175, left: 24, right: 24 }
-          : { top: 60, bottom: 135, left: 60, right: 60 },
+          ? { top: 40, bottom: 55, left: 28, right: 28 }
+          : { top: 55, bottom: 65, left: 60, right: 60 },
       });
     }
   }, [data, mapReady]);
@@ -242,11 +289,18 @@ export const RouteMap: React.FC<RouteMapProps> = ({
 
     routesSrc.setData({
       type: 'FeatureCollection',
-      features: data.routes.map((r) => ({
-        type: 'Feature',
-        properties: { id: r.id, selected: r.id === selectedRouteId },
-        geometry: { type: 'LineString', coordinates: r.geometry },
-      })),
+      features: data.routes.map((r) => {
+        const isSelected = r.id === selectedRouteId;
+        return {
+          type: 'Feature',
+          properties: {
+            id: r.id,
+            selected: isSelected,
+            stroke: getRouteStrokeColor(r, isSelected),
+          },
+          geometry: { type: 'LineString', coordinates: r.geometry },
+        };
+      }),
     } as unknown as GeoJsonDataArg);
 
     const activeRoute =
@@ -270,6 +324,34 @@ export const RouteMap: React.FC<RouteMapProps> = ({
       })),
     } as unknown as GeoJsonDataArg);
   }, [data, selectedRouteId, mapReady]);
+
+  useEffect(() => {
+    if (!mapReady || !mapRef.current || !focusedCheckpoint) return;
+    const map = mapRef.current;
+    const color = RISK_COLORS[focusedCheckpoint.risk_score] || '#16a34a';
+    const html = buildCheckpointPopupHtml({
+      mile_marker: focusedCheckpoint.mile_marker,
+      eta_iso: focusedCheckpoint.eta_iso,
+      risk_label: focusedCheckpoint.risk_label,
+      color,
+      wind_mph: focusedCheckpoint.weather.wind_mph,
+      rain_in_hr: focusedCheckpoint.weather.rain_in_hr,
+      snow_in_hr: focusedCheckpoint.weather.snow_in_hr,
+      reasons: focusedCheckpoint.reasons.join(' | '),
+    });
+
+    map.flyTo({
+      center: [focusedCheckpoint.lon, focusedCheckpoint.lat],
+      zoom: Math.max(map.getZoom(), 7.5),
+      duration: 500,
+    });
+
+    popupRef.current?.remove();
+    popupRef.current = new maplibregl.Popup({ offset: 12 })
+      .setLngLat([focusedCheckpoint.lon, focusedCheckpoint.lat])
+      .setHTML(html)
+      .addTo(map);
+  }, [focusedCheckpoint, mapReady]);
 
   useEffect(() => {
     if (!mapReady || !mapRef.current) return;
@@ -327,104 +409,175 @@ export const RouteMap: React.FC<RouteMapProps> = ({
     })} (+${forecastHour}h)`;
   }, [data, forecastHour]);
 
-  return (
-    <div className="map-stage">
-      <div ref={containerRef} className="map-container" />
+  const routeHeaderText = data
+    ? `${data.origin.label} → ${data.destination.label}`
+    : `${originInput || 'Origin'} → ${destinationInput || 'Destination'}`;
 
-      <div className="legend-overlay">
-        <strong>Checkpoint Risk</strong>
-        {[
-          { label: 'Low', color: '#16a34a' },
-          { label: 'Moderate', color: '#eab308' },
-          { label: 'High', color: '#f97316' },
-          { label: 'Severe', color: '#dc2626' },
-          { label: 'No Travel', color: '#7f1d1d' },
-        ].map((item) => (
-          <div key={item.label} className="legend-row">
-            <span className="legend-dot" style={{ background: item.color }} />
-            <span>{item.label}</span>
-          </div>
-        ))}
+  const departDateObj = departureLocal ? new Date(departureLocal) : new Date();
+  const departDateLabel = departDateObj.toLocaleDateString([], {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
+  const departTimeLabel = departDateObj.toLocaleTimeString([], {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+
+  return (
+    <section ref={sectionRef} className="center-panel">
+      <div className="route-overview-bar">
+        <Box sx={{ minWidth: 0 }}>
+          <Typography
+            variant="caption"
+            sx={{ fontWeight: 700, letterSpacing: '0.07em', color: '#64748b', display: 'block' }}
+          >
+            ROUTE OVERVIEW
+          </Typography>
+          <Typography
+            variant="subtitle2"
+            sx={{
+              fontWeight: 700,
+              color: '#0f172a',
+              wordBreak: 'break-word',
+            }}
+          >
+            {routeHeaderText}
+          </Typography>
+        </Box>
+
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+          <Chip
+            icon={<Calendar size={13} />}
+            label={departDateLabel}
+            size="small"
+            variant="outlined"
+            sx={{ borderRadius: '8px', fontSize: 12, bgcolor: '#f8fafc' }}
+          />
+          <Chip
+            icon={<Clock size={13} />}
+            label={departTimeLabel}
+            size="small"
+            variant="outlined"
+            sx={{ borderRadius: '8px', fontSize: 12, bgcolor: '#f8fafc' }}
+          />
+        </Stack>
       </div>
 
-      {data && (
-        <div className="slider-overlay">
+      <div className="map-canvas-wrap">
+        <div ref={containerRef} className="map-container" />
+
+        <div className="legend-pill">
+          {[
+            { label: 'Low', color: '#16a34a' },
+            { label: 'Moderate', color: '#eab308' },
+            { label: 'High', color: '#f97316' },
+            { label: 'Severe', color: '#dc2626' },
+            { label: 'No Travel', color: '#7f1d1d' },
+          ].map((item) => (
+            <span key={item.label} className="legend-item">
+              <span className="legend-dot" style={{ backgroundColor: item.color }} />
+              <span>{item.label}</span>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="slider-dock">
+        <Stack
+          direction={{ xs: 'column', lg: 'row' }}
+          spacing={{ xs: 1, lg: 2 }}
+          sx={{ alignItems: { xs: 'stretch', lg: 'center' }, justifyContent: 'space-between' }}
+        >
+          <Box sx={{ minWidth: { xs: 0, lg: 195 } }}>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+              Weather along corridor (0–48h)
+            </Typography>
+            <Typography variant="body2" sx={{ fontWeight: 700, color: '#0d7a53', fontSize: 13 }}>
+              {data ? activeTimestampLabel : 'Run route analysis to scrub 0–48h forecast'}
+            </Typography>
+          </Box>
+
           <Stack
-            direction={{ xs: 'column', lg: 'row' }}
-            spacing={{ xs: 1, lg: 2 }}
-            sx={{ alignItems: { xs: 'stretch', lg: 'center' }, justifyContent: 'space-between' }}
+            direction="row"
+            spacing={1.5}
+            sx={{ alignItems: 'center', flex: 1, width: '100%', minWidth: 0 }}
           >
-            <Box sx={{ minWidth: { xs: 0, lg: 210 } }}>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                Corridor Forecast (0–48h)
-              </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, fontSize: { xs: 12.5, sm: 14 } }}>
-                {activeTimestampLabel}
-              </Typography>
-            </Box>
-
-            <Stack
-              direction="row"
-              spacing={1.5}
-              sx={{ alignItems: 'center', flex: 1, width: '100%', minWidth: 0 }}
-            >
-              <Button
-                size="small"
-                variant="outlined"
-                onClick={() => setPlaying((p) => !p)}
-                startIcon={playing ? <Pause size={14} /> : <Play size={14} />}
-                sx={{ minWidth: { xs: 76, sm: 86 }, flexShrink: 0 }}
-              >
-                {playing ? 'Pause' : 'Play'}
-              </Button>
-              <Slider
-                min={0}
-                max={48}
-                step={1}
-                value={forecastHour}
-                onChange={(_, val) => setForecastHour(val as number)}
-                valueLabelDisplay="auto"
-                valueLabelFormat={(v) => `+${v}h`}
-                sx={{ color: '#0c3b46' }}
-              />
-            </Stack>
-
-            <Stack
-              direction="row"
-              spacing={1}
+            <Button
+              size="small"
+              variant="outlined"
+              disabled={!data}
+              onClick={() => setPlaying((p) => !p)}
+              startIcon={playing ? <Pause size={14} /> : <Play size={14} />}
               sx={{
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 0.75,
+                minWidth: 78,
+                flexShrink: 0,
+                borderColor: '#cbd5e1',
+                color: '#0f172a',
               }}
             >
-              <ToggleButtonGroup
-                exclusive
-                size="small"
-                value={metric}
-                onChange={(_, val) => val && setMetric(val)}
-              >
-                <ToggleButton value="risk" sx={{ px: { xs: 1, sm: 1.5 } }}>Risk</ToggleButton>
-                <ToggleButton value="wind" sx={{ px: { xs: 1, sm: 1.5 } }}>Wind</ToggleButton>
-                <ToggleButton value="rain" sx={{ px: { xs: 1, sm: 1.5 } }}>Rain</ToggleButton>
-                <ToggleButton value="snow" sx={{ px: { xs: 1, sm: 1.5 } }}>Snow</ToggleButton>
-              </ToggleButtonGroup>
-              <FormControlLabel
-                sx={{ mr: 0 }}
-                control={
-                  <Switch
-                    size="small"
-                    checked={showHeatmap}
-                    onChange={(e) => setShowHeatmap(e.target.checked)}
-                  />
-                }
-                label={<Typography variant="caption">Heatmap</Typography>}
-              />
-            </Stack>
+              {playing ? 'Pause' : 'Play'}
+            </Button>
+            <Slider
+              min={0}
+              max={48}
+              step={1}
+              disabled={!data}
+              value={forecastHour}
+              onChange={(_, val) => setForecastHour(val as number)}
+              valueLabelDisplay="auto"
+              valueLabelFormat={(v) => `+${v}h`}
+              sx={{ color: '#0d7a53' }}
+            />
           </Stack>
-        </div>
-      )}
-    </div>
+
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 0.75,
+            }}
+          >
+            <ToggleButtonGroup
+              exclusive
+              size="small"
+              disabled={!data}
+              value={metric}
+              onChange={(_, val) => val && setMetric(val)}
+            >
+              <ToggleButton value="risk" sx={{ px: { xs: 1, sm: 1.3 }, textTransform: 'none' }}>
+                Risk
+              </ToggleButton>
+              <ToggleButton value="wind" sx={{ px: { xs: 1, sm: 1.3 }, textTransform: 'none' }}>
+                Wind
+              </ToggleButton>
+              <ToggleButton value="rain" sx={{ px: { xs: 1, sm: 1.3 }, textTransform: 'none' }}>
+                Rain
+              </ToggleButton>
+              <ToggleButton value="snow" sx={{ px: { xs: 1, sm: 1.3 }, textTransform: 'none' }}>
+                Snow
+              </ToggleButton>
+            </ToggleButtonGroup>
+
+            <FormControlLabel
+              sx={{ mr: 0 }}
+              control={
+                <Switch
+                  size="small"
+                  checked={showHeatmap}
+                  disabled={!data}
+                  onChange={(e) => setShowHeatmap(e.target.checked)}
+                  color="success"
+                />
+              }
+              label={<Typography variant="caption">Heatmap</Typography>}
+            />
+          </Stack>
+        </Stack>
+      </div>
+    </section>
   );
 };
