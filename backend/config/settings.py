@@ -32,12 +32,13 @@ SECRET_KEY = os.getenv(
 
 DEBUG = os.getenv('DEBUG', 'False' if os.getenv('VERCEL') else 'True').lower() == 'true'
 
-default_hosts = 'localhost,127.0.0.1,.vercel.app' if os.getenv('VERCEL') else 'localhost,127.0.0.1'
 ALLOWED_HOSTS = [
     h.strip()
-    for h in os.getenv('ALLOWED_HOSTS', default_hosts).split(',')
+    for h in os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
     if h.strip()
 ]
+if os.getenv('VERCEL') and '.vercel.app' not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append('.vercel.app')
 
 
 # Application definition
