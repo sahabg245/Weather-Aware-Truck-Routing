@@ -277,6 +277,22 @@ body,
   max-width: calc(100vw - 48px);
 }
 
+.gmaps-origin-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  filter: drop-shadow(0 2px 5px rgba(15, 23, 42, 0.35));
+}
+
+.gmaps-dest-pin {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  cursor: pointer;
+  filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.32));
+}
+
 .mobile-trip-bar {
   display: none;
 }

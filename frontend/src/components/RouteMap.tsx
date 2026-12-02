@@ -103,6 +103,8 @@ export const RouteMap: React.FC<RouteMapProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
+  const originMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const destMarkerRef = useRef<maplibregl.Marker | null>(null);
   const onSelectRouteRef = useRef(onSelectRoute);
   const [mapReady, setMapReady] = useState(false);
 
@@ -249,6 +251,8 @@ export const RouteMap: React.FC<RouteMapProps> = ({
 
     return () => {
       resizeObserver.disconnect();
+      originMarkerRef.current?.remove();
+      destMarkerRef.current?.remove();
       popupRef.current?.remove();
       map.remove();
       mapRef.current = null;
@@ -282,10 +286,92 @@ export const RouteMap: React.FC<RouteMapProps> = ({
 
     if (!data) {
       popupRef.current?.remove();
+      originMarkerRef.current?.remove();
+      destMarkerRef.current?.remove();
+      originMarkerRef.current = null;
+      destMarkerRef.current = null;
       routesSrc.setData(EMPTY_FC);
       cpSrc.setData(EMPTY_FC);
       return;
     }
+
+    originMarkerRef.current?.remove();
+    destMarkerRef.current?.remove();
+
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    const makeOriginPinEl = (titleText: string) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'gmaps-origin-pin';
+      wrap.title = `Origin: ${titleText}`;
+      const svg = document.createElementNS(SVG_NS, 'svg');
+      svg.setAttribute('width', '22');
+      svg.setAttribute('height', '22');
+      svg.setAttribute('viewBox', '0 0 22 22');
+
+      const outer = document.createElementNS(SVG_NS, 'circle');
+      outer.setAttribute('cx', '11');
+      outer.setAttribute('cy', '11');
+      outer.setAttribute('r', '9');
+      outer.setAttribute('fill', '#ffffff');
+      outer.setAttribute('stroke', '#0f172a');
+      outer.setAttribute('stroke-width', '4');
+
+      const inner = document.createElementNS(SVG_NS, 'circle');
+      inner.setAttribute('cx', '11');
+      inner.setAttribute('cy', '11');
+      inner.setAttribute('r', '3.5');
+      inner.setAttribute('fill', '#0d7a53');
+
+      svg.appendChild(outer);
+      svg.appendChild(inner);
+      wrap.appendChild(svg);
+      return wrap;
+    };
+
+    const makeDestinationPinEl = (titleText: string) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'gmaps-dest-pin';
+      wrap.title = `Destination: ${titleText}`;
+      const svg = document.createElementNS(SVG_NS, 'svg');
+      svg.setAttribute('width', '30');
+      svg.setAttribute('height', '40');
+      svg.setAttribute('viewBox', '0 0 30 40');
+
+      const pin = document.createElementNS(SVG_NS, 'path');
+      pin.setAttribute(
+        'd',
+        'M15 1C7.268 1 1 7.268 1 15c0 10.5 14 24 14 24s14-13.5 14-24C29 7.268 22.732 1 15 1z'
+      );
+      pin.setAttribute('fill', '#ea4335');
+      pin.setAttribute('stroke', '#ffffff');
+      pin.setAttribute('stroke-width', '2');
+
+      const hole = document.createElementNS(SVG_NS, 'circle');
+      hole.setAttribute('cx', '15');
+      hole.setAttribute('cy', '14.5');
+      hole.setAttribute('r', '5.2');
+      hole.setAttribute('fill', '#ffffff');
+
+      svg.appendChild(pin);
+      svg.appendChild(hole);
+      wrap.appendChild(svg);
+      return wrap;
+    };
+
+    originMarkerRef.current = new maplibregl.Marker({
+      element: makeOriginPinEl(data.origin.label),
+      anchor: 'center',
+    })
+      .setLngLat([data.origin.lon, data.origin.lat])
+      .addTo(map);
+
+    destMarkerRef.current = new maplibregl.Marker({
+      element: makeDestinationPinEl(data.destination.label),
+      anchor: 'bottom',
+    })
+      .setLngLat([data.destination.lon, data.destination.lat])
+      .addTo(map);
 
     routesSrc.setData({
       type: 'FeatureCollection',
