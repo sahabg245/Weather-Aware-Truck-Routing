@@ -164,9 +164,9 @@ export const TripFormPanel: React.FC<TripFormPanelProps> = ({
         >
           NEW TRIP
         </Typography>
-        <Typography variant="h6" sx={{ fontWeight: 700, color: '#cbd5e1', lineHeight: 1 }}>
+        {/* <Typography variant="h6" sx={{ fontWeight: 700, color: '#cbd5e1', lineHeight: 1 }}>
           01
-        </Typography>
+        </Typography> */}
       </Stack>
 
       <Typography variant="h6" sx={{ fontWeight: 700, color: '#0f172a', mb: 0.5 }}>
