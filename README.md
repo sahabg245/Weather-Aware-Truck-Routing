@@ -43,8 +43,3 @@ npm install
 cp .env.example .env   # VITE_API_BASE_URL=http://127.0.0.1:8000
 npm run dev
 ```
-
-## Free Deployment (No Credit Card Required)
-
-- **Backend (`backend/Dockerfile`):** Deploy as a Docker Space on Hugging Face Spaces (port `7860`) with `SECRET_KEY`, `ROUTING_API_KEY`, `GEOAPIFY_API_KEY`, `DEBUG=False`, `ALLOWED_HOSTS=.hf.space`, and `CORS_ALLOWED_ORIGINS=https://your-app.vercel.app` configured in Space Variables & Secrets.
-- **Frontend (`frontend/`):** Deploy to Vercel with Root Directory set to `frontend` and `VITE_API_BASE_URL` pointing to your live Space URL.
