@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
-import { Box, Chip, IconButton, Stack, Typography } from '@mui/material';
-import { ChevronDown, ChevronUp, Menu, Truck, X } from 'lucide-react';
+import { Box, Chip, Stack, Typography } from '@mui/material';
+import { ChevronDown, ChevronUp, Truck } from 'lucide-react';
 import { analyzeRoutes } from './api/routingApi';
 import { RouteComparisonPanel } from './components/RouteComparisonPanel';
 import { RouteMap } from './components/RouteMap';
@@ -29,7 +29,8 @@ export default function App() {
   const [data, setData] = useState<AnalyzeRoutesResponse | null>(null);
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
   const [focusedCheckpoint, setFocusedCheckpoint] = useState<Checkpoint | null>(null);
-  const [mobileCollapsed, setMobileCollapsed] = useState(false);
+  const [tripPanelOpen, setTripPanelOpen] = useState(true);
+  const [routesPanelOpen, setRoutesPanelOpen] = useState(false);
 
   const mapAreaRef = useRef<HTMLElement | null>(null);
 
@@ -43,6 +44,8 @@ export default function App() {
   }, []);
 
   const handleAnalyze = useCallback(async (payload: AnalyzeRoutesRequest) => {
+    setTripPanelOpen(false);
+    setRoutesPanelOpen(true);
     setLoading(true);
     setData(null);
     setSelectedRouteId(null);
@@ -53,11 +56,10 @@ export default function App() {
       setData(result);
       const recommended = result.routes.find((r) => r.is_recommended) || result.routes[0];
       setSelectedRouteId(recommended?.id || null);
-      setMobileCollapsed(true);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unexpected error occurred.';
       setError(message);
-      setMobileCollapsed(false);
+      setTripPanelOpen(true);
     } finally {
       setLoading(false);
     }
@@ -118,31 +120,22 @@ export default function App() {
             <span>{loading ? 'Analyzing routes & weather...' : 'Live weather & truck routing'}</span>
           </div>
 
-          <IconButton
-            aria-label={mobileCollapsed ? 'Expand trip planner' : 'Collapse trip planner'}
-            onClick={() => setMobileCollapsed((prev) => !prev)}
-            sx={{ display: { xs: 'inline-flex', md: 'none' }, color: '#0f172a' }}
-          >
-            {mobileCollapsed ? <Menu size={20} /> : <X size={20} />}
-          </IconButton>
         </Stack>
       </header>
 
-      <div
+      <button
+        type="button"
         className="mobile-trip-bar"
-        onClick={() => setMobileCollapsed((prev) => !prev)}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') setMobileCollapsed((prev) => !prev);
-        }}
+        onClick={() => setTripPanelOpen((prev) => !prev)}
+        aria-expanded={tripPanelOpen}
+        aria-label={`${tripPanelOpen ? 'Collapse' : 'Expand'} trip planner`}
       >
         <Box sx={{ minWidth: 0 }}>
           <Typography
             variant="caption"
             sx={{ color: '#0d7a53', fontWeight: 700, display: 'block', fontSize: 10.5 }}
           >
-            {mobileCollapsed ? 'TAP TO EDIT TRIP' : 'TRIP PLANNER OPEN'}
+            {tripPanelOpen ? 'TRIP PLANNER OPEN' : 'TAP TO EDIT TRIP'}
           </Typography>
           <Typography
             variant="body2"
@@ -163,19 +156,25 @@ export default function App() {
             size="small"
             sx={{ bgcolor: '#ecfdf5', color: '#065f46', fontWeight: 600, fontSize: 11 }}
           />
-          {mobileCollapsed ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
+          {tripPanelOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
         </Stack>
-      </div>
+      </button>
 
-      <main className="workspace-grid">
-        <TripFormPanel
-          values={formValues}
-          loading={loading}
-          error={error}
-          mobileCollapsed={mobileCollapsed}
-          onChangeValues={handleFormValuesChange}
-          onSubmit={handleAnalyze}
-        />
+      <main
+        className={`workspace-grid${tripPanelOpen ? '' : ' trip-panel-closed'}${
+          routesPanelOpen ? '' : ' routes-panel-closed'
+        }`}
+      >
+        {tripPanelOpen && (
+          <TripFormPanel
+            values={formValues}
+            loading={loading}
+            error={error}
+            onChangeValues={handleFormValuesChange}
+            onSubmit={handleAnalyze}
+            onCollapse={() => setTripPanelOpen(false)}
+          />
+        )}
 
         <RouteMap
           sectionRef={mapAreaRef}
@@ -186,15 +185,22 @@ export default function App() {
           destinationInput={formValues.destination}
           departureLocal={formValues.departureLocal}
           onSelectRoute={handleSelectRoute}
+          tripPanelOpen={tripPanelOpen}
+          routesPanelOpen={routesPanelOpen}
+          onOpenTripPanel={() => setTripPanelOpen(true)}
+          onOpenRoutesPanel={() => setRoutesPanelOpen(true)}
         />
 
-        <RouteComparisonPanel
-          loading={loading}
-          data={data}
-          selectedRouteId={selectedRouteId}
-          onSelectRoute={handleSelectRoute}
-          onSelectCheckpoint={handleSelectCheckpoint}
-        />
+        {routesPanelOpen && (
+          <RouteComparisonPanel
+            loading={loading}
+            data={data}
+            selectedRouteId={selectedRouteId}
+            onSelectRoute={handleSelectRoute}
+            onSelectCheckpoint={handleSelectCheckpoint}
+            onCollapse={() => setRoutesPanelOpen(false)}
+          />
+        )}
       </main>
 
     </div>

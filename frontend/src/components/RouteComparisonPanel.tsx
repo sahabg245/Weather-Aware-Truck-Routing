@@ -1,5 +1,15 @@
 import React from 'react';
-import { Alert, Box, Card, CardContent, Chip, Divider, Stack, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Card,
+  CardContent,
+  Chip,
+  Divider,
+  IconButton,
+  Stack,
+  Typography,
+} from '@mui/material';
 import {
   AlertTriangle,
   ChevronRight,
@@ -12,12 +22,15 @@ import {
 } from 'lucide-react';
 import type { AnalyzeRoutesResponse, Checkpoint, RouteOption } from '../types/routing';
 
+const SYSTEM_TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 interface RouteComparisonPanelProps {
   loading: boolean;
   data: AnalyzeRoutesResponse | null;
   selectedRouteId: string | null;
   onSelectRoute: (routeId: string) => void;
   onSelectCheckpoint: (checkpoint: Checkpoint) => void;
+  onCollapse: () => void;
 }
 
 const RISK_META: Record<number, { color: string; bg: string; dot: string }> = {
@@ -61,16 +74,28 @@ export const RouteComparisonPanel: React.FC<RouteComparisonPanelProps> = ({
   selectedRouteId,
   onSelectRoute,
   onSelectCheckpoint,
+  onCollapse,
 }) => {
   if (!data) {
     return (
       <aside className="right-panel">
-        <Typography
-          variant="caption"
-          sx={{ fontSize: 18,fontWeight: 900, letterSpacing: '0.08em', color: '#64748b', display: 'block', mb: 0.5 }}
-        >
-          SAFEST 3 ROUTES
-        </Typography>
+        <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
+          <Typography
+            variant="caption"
+            sx={{ fontSize: 18,fontWeight: 900, letterSpacing: '0.08em', color: '#64748b', display: 'block' }}
+          >
+            SAFEST 3 ROUTES
+          </Typography>
+          <IconButton
+            aria-label="Hide route comparison"
+            title="Hide route comparison"
+            size="small"
+            onClick={onCollapse}
+            sx={{ color: '#475569' }}
+          >
+            <ChevronRight size={17} />
+          </IconButton>
+        </Stack>
         <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
           {loading ? 'Analyzing 3 routes...' : ''}
         </Typography>
@@ -103,15 +128,26 @@ export const RouteComparisonPanel: React.FC<RouteComparisonPanelProps> = ({
   return (
     <aside className="right-panel">
       <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
-        <Typography
-          variant="caption"
-          sx={{ fontWeight: 700, letterSpacing: '0.08em', color: '#0d7a53' }}
+        <Box>
+          <Typography
+            variant="caption"
+            sx={{ fontWeight: 700, letterSpacing: '0.08em', color: '#0d7a53', display: 'block' }}
+          >
+            {data.routes.length} OPTIONS FOUND
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            Every {data.interval_miles} mi
+          </Typography>
+        </Box>
+        <IconButton
+          aria-label="Hide route comparison"
+          title="Hide route comparison"
+          size="small"
+          onClick={onCollapse}
+          sx={{ color: '#475569' }}
         >
-          {data.routes.length} OPTIONS FOUND
-        </Typography>
-        <Typography variant="caption" color="text.secondary">
-          Every {data.interval_miles} mi
-        </Typography>
+          <ChevronRight size={17} />
+        </IconButton>
       </Stack>
 
       <Typography variant="h6" sx={{ fontWeight: 700, mb: 1.5 }}>
@@ -318,6 +354,7 @@ export const RouteComparisonPanel: React.FC<RouteComparisonPanelProps> = ({
         {activeRoute.checkpoints.map((cp) => {
           const meta = RISK_META[cp.risk_score] || RISK_META[1];
           const etaShort = new Date(cp.eta_iso).toLocaleString([], {
+            timeZone: SYSTEM_TIME_ZONE,
             month: 'short',
             day: 'numeric',
             hour: 'numeric',

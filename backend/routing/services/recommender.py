@@ -2,18 +2,6 @@ from .risk_engine import RiskLevel
 
 
 def summarize_and_rank_routes(routes: list[dict]) -> list[dict]:
-    """
-    Summarize risk miles per route and rank them using PDF priority order:
-      (0. Avoid No Travel miles first)
-      1. Fewest Severe miles
-      2. Fewest High miles
-      3. Lowest average risk
-      4. Shortest travel time
-    Expects each route dict to contain:
-      - duration_minutes: float
-      - distance_miles: float
-      - checkpoints: list of dicts with {"risk_score": int (1..5), "segment_miles": float}
-    """
     for route in routes:
         checkpoints = route.get("checkpoints", [])
         no_travel_miles = 0.0

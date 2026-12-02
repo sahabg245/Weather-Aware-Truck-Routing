@@ -32,14 +32,7 @@ class CheckpointRiskResult:
 
 
 def classify_wind(wind_mph: float, load_weight_lbs: float) -> tuple[RiskLevel, str | None]:
-    """
-    Classify wind speed (mph) and apply PDF load-weight escalation rules:
-      - >= 55 mph -> No Travel for any load
-      - 45-54 mph + >30,000 lb -> No Travel (otherwise Severe)
-      - 35-44 mph + >40,000 lb -> Severe (otherwise High)
-      - 25-34 mph -> Moderate
-      - < 25 mph -> Low
-    """
+   
     if wind_mph >= 55:
         return RiskLevel.NO_TRAVEL, f"Wind {wind_mph:.1f} mph (>=55 mph -> No Travel)"
 
@@ -66,14 +59,7 @@ def classify_wind(wind_mph: float, load_weight_lbs: float) -> tuple[RiskLevel, s
 
 
 def classify_rain(rain_in_hr: float) -> tuple[RiskLevel, str | None]:
-    """
-    Classify rain rate (in/hr):
-      - > 1.00 -> No Travel
-      - 0.50 - 1.00 -> Severe
-      - 0.25 - 0.50 -> High
-      - 0.10 - 0.25 -> Moderate
-      - < 0.10 -> Low
-    """
+   
     if rain_in_hr > 1.00:
         return RiskLevel.NO_TRAVEL, f"Rain {rain_in_hr:.2f} in/hr (>1.00 -> No Travel)"
     if rain_in_hr > 0.50:
@@ -86,14 +72,7 @@ def classify_rain(rain_in_hr: float) -> tuple[RiskLevel, str | None]:
 
 
 def classify_snow(snow_in_hr: float) -> tuple[RiskLevel, str | None]:
-    """
-    Classify snow rate (in/hr):
-      - > 3.0 -> No Travel
-      - 2.0 - 3.0 -> Severe
-      - 1.0 - 2.0 -> High
-      - 0.5 - 1.0 -> Moderate
-      - < 0.5 -> Low
-    """
+   
     if snow_in_hr > 3.0:
         return RiskLevel.NO_TRAVEL, f"Snow {snow_in_hr:.2f} in/hr (>3.0 -> No Travel)"
     if snow_in_hr > 2.0:

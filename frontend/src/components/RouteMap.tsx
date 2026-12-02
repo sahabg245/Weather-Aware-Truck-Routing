@@ -13,10 +13,20 @@ import {
   ToggleButtonGroup,
   Typography,
 } from '@mui/material';
-import { Calendar, Clock, Pause, Play } from 'lucide-react';
+import {
+  ArrowRight,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Pause,
+  Play,
+} from 'lucide-react';
 import type { AnalyzeRoutesResponse, Checkpoint, RouteOption } from '../types/routing';
 
 maplibregl.setWorkerUrl(maplibreglWorkerUrl);
+
+const SYSTEM_TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 interface RouteMapProps {
   sectionRef?: React.RefObject<HTMLElement | null>;
@@ -27,6 +37,10 @@ interface RouteMapProps {
   destinationInput: string;
   departureLocal: string;
   onSelectRoute: (routeId: string) => void;
+  tripPanelOpen: boolean;
+  routesPanelOpen: boolean;
+  onOpenTripPanel: () => void;
+  onOpenRoutesPanel: () => void;
 }
 
 type HeatmapMetric = 'risk' | 'wind' | 'rain' | 'snow';
@@ -71,6 +85,7 @@ function buildCheckpointPopupHtml(cp: {
   reasons: string;
 }): string {
   const etaStr = new Date(String(cp.eta_iso)).toLocaleString([], {
+    timeZone: SYSTEM_TIME_ZONE,
     month: 'short',
     day: 'numeric',
     hour: 'numeric',
@@ -99,6 +114,10 @@ export const RouteMap: React.FC<RouteMapProps> = ({
   destinationInput,
   departureLocal,
   onSelectRoute,
+  tripPanelOpen,
+  routesPanelOpen,
+  onOpenTripPanel,
+  onOpenRoutesPanel,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -487,6 +506,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({
     const iso = data?.heatmap?.hour_timestamps?.[forecastHour];
     if (!iso) return `+${forecastHour}h`;
     return `${new Date(iso).toLocaleString([], {
+      timeZone: SYSTEM_TIME_ZONE,
       weekday: 'short',
       month: 'short',
       day: 'numeric',
@@ -495,44 +515,81 @@ export const RouteMap: React.FC<RouteMapProps> = ({
     })} (+${forecastHour}h)`;
   }, [data, forecastHour]);
 
-  const routeHeaderText = data
-    ? `${data.origin.label} → ${data.destination.label}`
-    : `${originInput || 'Origin'} → ${destinationInput || 'Destination'}`;
+  const routeOriginText = data?.origin.label || originInput || 'Origin';
+  const routeDestinationText = data?.destination.label || destinationInput || 'Destination';
 
   const departDateObj = departureLocal ? new Date(departureLocal) : new Date();
   const departDateLabel = departDateObj.toLocaleDateString([], {
+    timeZone: SYSTEM_TIME_ZONE,
     weekday: 'short',
     month: 'short',
     day: 'numeric',
   });
   const departTimeLabel = departDateObj.toLocaleTimeString([], {
+    timeZone: SYSTEM_TIME_ZONE,
     hour: 'numeric',
     minute: '2-digit',
   });
 
   return (
     <section ref={sectionRef} className="center-panel">
+      {(!tripPanelOpen || !routesPanelOpen) && (
+        <div className="sidebar-reopen-controls">
+          {!tripPanelOpen && (
+            <Button
+              className="sidebar-reopen-button sidebar-reopen-trip"
+              variant="contained"
+              size="small"
+              aria-label="Show trip planner"
+              onClick={onOpenTripPanel}
+              startIcon={<ChevronRight size={16} />}
+            >
+              Trip planner
+            </Button>
+          )}
+          {!routesPanelOpen && (
+            <Button
+              className="sidebar-reopen-button sidebar-reopen-routes"
+              variant="contained"
+              size="small"
+              aria-label="Show route comparison"
+              onClick={onOpenRoutesPanel}
+              endIcon={<ChevronLeft size={16} />}
+            >
+              Routes
+            </Button>
+          )}
+        </div>
+      )}
       <div className="route-overview-bar">
-        <Box sx={{ minWidth: 0 }}>
+        <Box className="route-overview-content" sx={{ minWidth: 0 }}>
           <Typography
             variant="caption"
-            sx={{ fontWeight: 700, letterSpacing: '0.07em', color: '#64748b', display: 'block' }}
+            sx={{ fontWeight: 700, letterSpacing: '0.07em', color: '#0d7a53', display: 'block' }}
           >
             ROUTE OVERVIEW
           </Typography>
-          <Typography
-            variant="subtitle2"
-            sx={{
-              fontWeight: 700,
-              color: '#0f172a',
-              wordBreak: 'break-word',
-            }}
-          >
-            {routeHeaderText}
-          </Typography>
+          <Stack className="route-location-flow" direction="row" spacing={1} useFlexGap>
+            <Typography className="route-location-name" variant="subtitle2" title={routeOriginText}>
+              {routeOriginText}
+            </Typography>
+            <ArrowRight className="route-location-arrow" size={19} aria-hidden="true" />
+            <Typography
+              className="route-location-name"
+              variant="subtitle2"
+              title={routeDestinationText}
+            >
+              {routeDestinationText}
+            </Typography>
+          </Stack>
         </Box>
 
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+        <Stack
+          className="route-overview-meta"
+          direction="row"
+          spacing={1}
+          sx={{ alignItems: 'center', flexWrap: 'wrap' }}
+        >
           <Chip
             icon={<Calendar size={13} />}
             label={departDateLabel}
@@ -543,6 +600,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({
           <Chip
             icon={<Clock size={13} />}
             label={departTimeLabel}
+            title={`Departure time in ${SYSTEM_TIME_ZONE}`}
             size="small"
             variant="outlined"
             sx={{ borderRadius: '8px', fontSize: 12, bgcolor: '#f8fafc' }}
@@ -577,7 +635,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({
         >
           <Box sx={{ minWidth: { xs: 0, lg: 195 } }}>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-              Weather along corridor (0–48h)
+              Weather along corridor · local time (0–48h)
             </Typography>
             <Typography variant="body2" sx={{ fontWeight: 700, color: '#0d7a53', fontSize: 13 }}>
               {data ? activeTimestampLabel : 'Run route analysis to scrub 0–48h forecast'}

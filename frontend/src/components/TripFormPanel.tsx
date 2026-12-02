@@ -12,7 +12,7 @@ import {
   ToggleButtonGroup,
   Typography,
 } from '@mui/material';
-import { ArrowRight, ArrowUpDown, Route } from 'lucide-react';
+import { ArrowRight, ArrowUpDown, ChevronLeft, Route } from 'lucide-react';
 import { suggestPlaces } from '../api/routingApi';
 import type { AnalyzeRoutesRequest } from '../types/routing';
 
@@ -28,9 +28,9 @@ interface TripFormPanelProps {
   values: TripFormValues;
   loading: boolean;
   error: string | null;
-  mobileCollapsed: boolean;
   onChangeValues: (next: TripFormValues) => void;
   onSubmit: (payload: AnalyzeRoutesRequest) => void;
+  onCollapse: () => void;
 }
 
 interface LocationFieldProps {
@@ -120,9 +120,9 @@ export const TripFormPanel: React.FC<TripFormPanelProps> = ({
   values,
   loading,
   error,
-  mobileCollapsed,
   onChangeValues,
   onSubmit,
+  onCollapse,
 }) => {
   const numericWeight = Number(values.loadWeight) || 0;
 
@@ -153,7 +153,7 @@ export const TripFormPanel: React.FC<TripFormPanelProps> = ({
   };
 
   return (
-    <aside className={`left-panel${mobileCollapsed ? ' mobile-collapsed' : ''}`}>
+    <aside className="left-panel">
       <Stack
         direction="row"
         sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}
@@ -164,7 +164,15 @@ export const TripFormPanel: React.FC<TripFormPanelProps> = ({
         >
           NEW TRIP
         </Typography>
-        
+        <IconButton
+          aria-label="Hide trip planner"
+          title="Hide trip planner"
+          size="small"
+          onClick={onCollapse}
+          sx={{ color: '#475569' }}
+        >
+          <ChevronLeft size={17} />
+        </IconButton>
       </Stack>
 
       <Typography variant="h6" sx={{ fontWeight: 700, color: '#0f172a', mb: 0.5 }}>
