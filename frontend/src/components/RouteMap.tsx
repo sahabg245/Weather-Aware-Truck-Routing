@@ -629,11 +629,10 @@ export const RouteMap: React.FC<RouteMapProps> = ({
 
       <div className="slider-dock">
         <Stack
-          direction={{ xs: 'column', lg: 'row' }}
-          spacing={{ xs: 1, lg: 2 }}
-          sx={{ alignItems: { xs: 'stretch', lg: 'center' }, justifyContent: 'space-between' }}
+          className="slider-dock-layout"
+          sx={{ alignItems: 'center' }}
         >
-          <Box sx={{ minWidth: { xs: 0, lg: 195 } }}>
+          <Box className="slider-dock-timestamp" sx={{ minWidth: 0 }}>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
               Weather along corridor · local time (0–48h)
             </Typography>
@@ -643,9 +642,10 @@ export const RouteMap: React.FC<RouteMapProps> = ({
           </Box>
 
           <Stack
+            className="slider-dock-playback"
             direction="row"
             spacing={1.5}
-            sx={{ alignItems: 'center', flex: 1, width: '100%', minWidth: 0 }}
+            sx={{ alignItems: 'center', minWidth: 0 }}
           >
             <Button
               size="small"
@@ -676,11 +676,11 @@ export const RouteMap: React.FC<RouteMapProps> = ({
           </Stack>
 
           <Stack
+            className="slider-dock-options"
             direction="row"
             spacing={1}
             sx={{
               alignItems: 'center',
-              justifyContent: 'space-between',
               flexWrap: 'wrap',
               gap: 0.75,
             }}

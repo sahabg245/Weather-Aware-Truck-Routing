@@ -65,8 +65,8 @@ body,
 }
 
 .workspace-grid {
-  --trip-panel-size: 336px;
-  --routes-panel-size: 365px;
+  --trip-panel-size: clamp(280px, 24vw, 336px);
+  --routes-panel-size: clamp(290px, 26vw, 365px);
   display: grid;
   grid-template-columns: var(--trip-panel-size) minmax(0, 1fr) var(--routes-panel-size);
   flex: 1;
@@ -108,6 +108,8 @@ body,
   position: relative;
   display: flex;
   flex-direction: column;
+  container-name: map-center;
+  container-type: inline-size;
   min-width: 0;
   min-height: 0;
   background: #f8fafc;
@@ -189,7 +191,7 @@ body,
 .map-canvas-wrap {
   position: relative;
   flex: 1;
-  min-height: 320px;
+  min-height: clamp(240px, 36dvh, 360px);
   margin: 10px 12px 0;
   overflow: hidden;
   border: 1px solid #dfe7e2;
@@ -243,6 +245,46 @@ body,
   border-top: 1px solid #e2e8f0;
   padding: 11px 18px;
   box-sizing: border-box;
+}
+
+.slider-dock-layout {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px 16px;
+}
+
+.slider-dock-timestamp,
+.slider-dock-playback,
+.slider-dock-options {
+  min-width: 0;
+}
+
+.slider-dock-playback .MuiSlider-root {
+  min-width: 0;
+}
+
+.slider-dock-options {
+  justify-content: space-between;
+}
+
+@container map-center (min-width: 620px) {
+  .slider-dock-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+
+  .slider-dock-timestamp {
+    grid-column: 1 / -1;
+  }
+}
+
+@container map-center (min-width: 900px) {
+  .slider-dock-layout {
+    grid-template-columns: minmax(175px, 0.8fr) minmax(190px, 1fr) auto;
+  }
+
+  .slider-dock-timestamp {
+    grid-column: auto;
+  }
 }
 
 .swap-row {
@@ -390,8 +432,8 @@ body,
 /* Tablet (901px - 1180px): 2-column layout (Left + Map, Right below or compact) */
 @media (max-width: 1180px) and (min-width: 901px) {
   .workspace-grid {
-    --trip-panel-size: 310px;
-    --routes-panel-size: 315px;
+    --trip-panel-size: clamp(260px, 28vw, 310px);
+    --routes-panel-size: clamp(280px, 30vw, 315px);
     grid-template-columns: var(--trip-panel-size) minmax(0, 1fr) var(--routes-panel-size);
   }
   .workspace-grid.trip-panel-closed {
@@ -504,8 +546,8 @@ body,
   .map-canvas-wrap {
     flex: 0 0 auto;
     width: auto;
-    height: 380px;
-    min-height: 360px;
+    height: clamp(240px, 52dvh, 420px);
+    min-height: 240px;
     margin: 10px 10px 0;
   }
 
@@ -537,6 +579,25 @@ body,
   }
 }
 
+@media (min-width: 901px) and (max-height: 620px) {
+  .app-root {
+    height: auto;
+    min-height: 100dvh;
+    overflow: auto;
+  }
+
+  .workspace-grid {
+    flex: 1 0 auto;
+    min-height: calc(100dvh - 58px);
+    overflow: visible;
+  }
+
+  .left-panel,
+  .right-panel {
+    max-height: calc(100dvh - 58px);
+  }
+}
+
 /* Small Phones (<= 520px) */
 @media (max-width: 520px) {
   .legend-pill {
@@ -548,8 +609,4 @@ body,
     padding: 6px 10px;
   }
 
-  .map-canvas-wrap {
-    height: 350px;
-    min-height: 330px;
-  }
 }
