@@ -1,5 +1,5 @@
-import React, { useCallback, useRef, useState } from 'react';
-import { Alert, Box, Chip, IconButton, Snackbar, Stack, Typography } from '@mui/material';
+import { useCallback, useRef, useState } from 'react';
+import { Box, Chip, IconButton, Stack, Typography } from '@mui/material';
 import { ChevronDown, ChevronUp, Menu, Truck, X } from 'lucide-react';
 import { analyzeRoutes } from './api/routingApi';
 import { RouteComparisonPanel } from './components/RouteComparisonPanel';
@@ -30,18 +30,8 @@ export default function App() {
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
   const [focusedCheckpoint, setFocusedCheckpoint] = useState<Checkpoint | null>(null);
   const [mobileCollapsed, setMobileCollapsed] = useState(false);
-  const [toastOpen, setToastOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
 
   const mapAreaRef = useRef<HTMLElement | null>(null);
-
-  const handleCloseToast = (
-    _event?: React.SyntheticEvent | Event | null,
-    reason?: string
-  ) => {
-    if (reason === 'clickaway') return;
-    setToastOpen(false);
-  };
 
   const handleFormValuesChange = useCallback((next: TripFormValues) => {
     setFormValues(next);
@@ -49,7 +39,7 @@ export default function App() {
     setSelectedRouteId(null);
     setFocusedCheckpoint(null);
     setError(null);
-    setToastOpen(false);
+    
   }, []);
 
   const handleAnalyze = useCallback(async (payload: AnalyzeRoutesRequest) => {
@@ -58,7 +48,6 @@ export default function App() {
     setSelectedRouteId(null);
     setFocusedCheckpoint(null);
     setError(null);
-    setToastOpen(false);
     try {
       const result = await analyzeRoutes(payload);
       setData(result);
@@ -68,8 +57,6 @@ export default function App() {
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unexpected error occurred.';
       setError(message);
-      setToastMessage(message);
-      setToastOpen(true);
       setMobileCollapsed(false);
     } finally {
       setLoading(false);
@@ -210,21 +197,6 @@ export default function App() {
         />
       </main>
 
-      <Snackbar
-        open={toastOpen}
-        autoHideDuration={6000}
-        onClose={handleCloseToast}
-        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-      >
-        <Alert
-          onClose={handleCloseToast}
-          severity="error"
-          variant="filled"
-          sx={{ width: '100%', maxWidth: 460 }}
-        >
-          {toastMessage}
-        </Alert>
-      </Snackbar>
     </div>
   );
 }
