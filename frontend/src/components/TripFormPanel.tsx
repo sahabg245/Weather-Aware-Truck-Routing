@@ -12,7 +12,7 @@ import {
   ToggleButtonGroup,
   Typography,
 } from '@mui/material';
-import { ArrowRight, ArrowUpDown, Route, ShieldCheck } from 'lucide-react';
+import { ArrowRight, ArrowUpDown, Route } from 'lucide-react';
 import { suggestPlaces } from '../api/routingApi';
 import type { AnalyzeRoutesRequest } from '../types/routing';
 
@@ -126,12 +126,12 @@ export const TripFormPanel: React.FC<TripFormPanelProps> = ({
 }) => {
   const numericWeight = Number(values.loadWeight) || 0;
 
-  const loadRuleSummary =
-    numericWeight > 40000
-      ? `Active for ${numericWeight.toLocaleString()} lb: 35–44 mph wind escalates to Severe; 45+ mph escalates to No Travel.`
-      : numericWeight > 30000
-        ? `Active for ${numericWeight.toLocaleString()} lb: 45–54 mph wind escalates to No Travel.`
-        : `Standard thresholds apply at ${numericWeight.toLocaleString()} lb (≥55 mph wind → No Travel).`;
+  // const loadRuleSummary =
+  //   numericWeight > 40000
+  //     ? `Active for ${numericWeight.toLocaleString()} lb: 35–44 mph wind escalates to Severe; 45+ mph escalates to No Travel.`
+  //     : numericWeight > 30000
+  //       ? `Active for ${numericWeight.toLocaleString()} lb: 45–54 mph wind escalates to No Travel.`
+  //       : `Standard thresholds apply at ${numericWeight.toLocaleString()} lb (≥55 mph wind → No Travel).`;
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -164,16 +164,11 @@ export const TripFormPanel: React.FC<TripFormPanelProps> = ({
         >
           NEW TRIP
         </Typography>
-        {/* <Typography variant="h6" sx={{ fontWeight: 700, color: '#cbd5e1', lineHeight: 1 }}>
-          01
-        </Typography> */}
+        
       </Stack>
 
       <Typography variant="h6" sx={{ fontWeight: 700, color: '#0f172a', mb: 0.5 }}>
         Plan a safer route
-      </Typography>
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
-        Compare 3 truck routes against checkpoint weather at estimated arrival time.
       </Typography>
 
       <Box component="form" onSubmit={handleFormSubmit}>
@@ -291,27 +286,6 @@ export const TripFormPanel: React.FC<TripFormPanelProps> = ({
         </Alert>
       )}
 
-      <Box
-        sx={{
-          mt: 2,
-          p: 1.5,
-          borderRadius: '10px',
-          bgcolor: '#ecfdf5',
-          border: '1px solid #bbf7d0',
-        }}
-      >
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
-          <ShieldCheck size={18} color="#0d7a53" style={{ flexShrink: 0, marginTop: 2 }} />
-          <Box>
-            <Typography variant="caption" sx={{ fontWeight: 700, color: '#065f46', display: 'block' }}>
-              Load-aware safety
-            </Typography>
-            <Typography variant="caption" sx={{ color: '#047857', lineHeight: 1.35, display: 'block' }}>
-              {loadRuleSummary}
-            </Typography>
-          </Box>
-        </Stack>
-      </Box>
     </aside>
   );
 };

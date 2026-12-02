@@ -67,17 +67,17 @@ export const RouteComparisonPanel: React.FC<RouteComparisonPanelProps> = ({
       <aside className="right-panel">
         <Typography
           variant="caption"
-          sx={{ fontWeight: 700, letterSpacing: '0.08em', color: '#64748b', display: 'block', mb: 0.5 }}
+          sx={{ fontSize: 18,fontWeight: 900, letterSpacing: '0.08em', color: '#64748b', display: 'block', mb: 0.5 }}
         >
-          ROUTE COMPARISON
+          SAFEST 3 ROUTES
         </Typography>
         <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
-          {loading ? 'Analyzing 3 routes...' : 'Ready to compare'}
+          {loading ? 'Analyzing 3 routes...' : ''}
         </Typography>
         <Typography variant="body2" color="text.secondary">
           {loading
-            ? 'Fetching truck routes, ETA checkpoints, and 48-hour corridor weather...'
-            : 'Enter your origin, destination, departure time, and load weight to compare 3 weather-aware truck routes.'}
+            ? 'Fetching truck routes, ETA checkpoints'
+            : 'Enter your origin, destination, departure time, and load weight to find best 3 weather-aware truck routes.'}
         </Typography>
       </aside>
     );
@@ -309,8 +309,8 @@ export const RouteComparisonPanel: React.FC<RouteComparisonPanelProps> = ({
         <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
           Checkpoints
         </Typography>
-        <Typography variant="caption" color="text.secondary">
-          {activeRoute.checkpoints.length} total &bull; Click to inspect
+        <Typography  variant="caption" color="text.secondary" sx={{px:1.5}}>
+          {activeRoute.checkpoints.length} total  
         </Typography>
       </Stack>
 
