@@ -14,6 +14,10 @@ TOMTOM_BASE = "https://api.tomtom.com"
 GEOAPIFY_AUTOCOMPLETE_URL = "https://api.geoapify.com/v1/geocode/autocomplete"
 
 
+class NoRouteFoundError(ValueError):
+    """Raised when the routing provider cannot find a drivable route."""
+
+
 def haversine_miles(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     phi1, phi2 = math.radians(lat1), math.radians(lat2)
     d_phi = math.radians(lat2 - lat1)
@@ -42,7 +46,7 @@ def _raise_clean_http_error(resp: requests.Response, provider: str) -> None:
         pass
 
     if "NO_ROUTE_FOUND" in detail or "no route" in detail.lower():
-        raise ValueError(
+        raise NoRouteFoundError(
             "No drivable truck route was found between these two locations. "
             "Please check both cities and ensure they are connected by road."
         )
@@ -207,7 +211,7 @@ def fetch_three_routes(
     depart_at: datetime,
     load_weight_lbs: float,
 ) -> list[dict]:
-    """Fetch 3 distinct truck routes from TomTom (with midpoint-offset fallback if < 3)."""
+    """Fetch up to 3 distinct truck routes, trying midpoint-offset fallbacks if needed."""
     cache_key = (
         f"routes:{round(origin['lat'], 4)},{round(origin['lon'], 4)}:"
         f"{round(destination['lat'], 4)},{round(destination['lon'], 4)}:"
@@ -260,7 +264,7 @@ def fetch_three_routes(
                         seen_signatures.add(sig)
                         parsed.append(item)
                         break
-            except requests.RequestException:
+            except (NoRouteFoundError, requests.RequestException):
                 continue
 
     if not parsed:
